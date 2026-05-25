@@ -1,0 +1,147 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique @db.VarChar(100)
+  password  String   @db.VarChar(100)
+  role      Role     @default(STUDENT)
+
+  siswa     Siswa?
+  stan      Stan?
+
+  @@map("users")
+}
+
+model Siswa {
+  id         Int      @id @default(autoincrement())
+  nama_siswa String   @db.VarChar(100)
+  alamat     String   @db.Text
+  telp       String   @db.VarChar(20)
+  foto       String?  @db.VarChar(255)
+
+  id_user    Int      @unique
+  user       User     @relation(fields: [id_user], references: [id])
+
+  transaksi  Transaksi[]
+
+  @@map("siswa")
+}
+
+model Stan {
+  id           Int      @id @default(autoincrement())
+  nama_stan    String   @db.VarChar(100)
+  nama_pemilik String   @db.VarChar(100)
+  telp         String   @db.VarChar(20)
+
+  id_user      Int      @unique
+  user         User     @relation(fields: [id_user], references: [id])
+
+  menu         Menu[]
+  transaksi    Transaksi[]
+
+  @@map("stan")
+}
+
+model Menu {
+  id           Int      @id @default(autoincrement())
+  nama_makanan String   @db.VarChar(100)
+  harga        Float
+  jenis        JenisMakanan
+  foto         String?  @db.VarChar(255)
+  deskripsi    String   @db.Text
+
+  id_stan      Int
+  stan         Stan     @relation(fields: [id_stan], references: [id])
+
+  detail_transaksi DetailTransaksi[]
+  menu_diskon      MenuDiskon[]
+
+  @@map("menu")
+}
+
+model Diskon {
+  id                Int      @id @default(autoincrement())
+  nama_diskon       String   @db.VarChar(100)
+  persentase_diskon Float
+  tanggal_awal      DateTime 
+  tanggal_akhir     DateTime 
+
+  // Relasi
+  menu_diskon       MenuDiskon[]
+
+  @@map("diskon")
+}
+
+model MenuDiskon {
+  id        Int    @id @default(autoincrement())
+  id_menu   Int
+  id_diskon Int
+  
+  menu      Menu   @relation(fields: [id_menu], references: [id])
+  diskon    Diskon @relation(fields: [id_diskon], references: [id])
+
+  @@map("menu_diskon")
+}
+
+model Transaksi {
+  id        Int      @id @default(autoincrement())
+  tanggal   DateTime @default(now())
+  status    StatusTransaksi @default(PENDING)
+
+  id_stan   Int
+  stan      Stan     @relation(fields: [id_stan], references: [id])
+  
+  id_siswa  Int
+  siswa     Siswa    @relation(fields: [id_siswa], references: [id])
+
+  detail_transaksi DetailTransaksi[]
+
+  @@map("transaksi")
+}
+
+model DetailTransaksi {
+  id           Int      @id @default(autoincrement())
+  qty          Int
+  harga_beli   Float
+
+  id_transaksi Int
+  transaksi    Transaksi @relation(fields: [id_transaksi], references: [id])
+  
+  id_menu      Int
+  menu         Menu      @relation(fields: [id_menu], references: [id])
+
+  @@map("detail_transaksi")
+}
+
+enum Role {
+  SELLER
+  STUDENT
+  @@map("role_enum")
+}
+
+enum JenisMakanan {
+  FOOD
+  DRINK
+  @@map("jenis_makanan_enum")
+}
+
+enum StatusTransaksi {
+  PENDING
+  PREPARING
+  DELIVERING
+  COMPLETED
+  @@map("status_transaksi_enum")
+}
